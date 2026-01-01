@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Find Ride Match</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<div class="container py-5">
+  <h2 class="mb-4 text-center">Available Ride Matches</h2>
+
+  {% if matches %}
+    {% for time, group in matches.items %}
+      <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-primary text-white">
+          <strong>End Time: {{ time }}</strong>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            {% for student in group %}
+              <div class="col-md-4 mb-3">
+                <div class="card h-100">
+                  <div class="card-body">
+                    <h5 class="card-title">{{ student.name }}</h5>
+                    <p class="card-text">
+                      Dept: {{ student.department }}<br>
+                      Phone: {{ student.phone }}
+                    </p>
+                    <a href="{% url 'match_student' student.id %}" class="btn btn-success btn-sm">Team Up</a>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="alert alert-warning text-center">
+      No students available for matchups at the moment.
+    </div>
+  {% endif %}
+</div>
+
+</body>
+</html>

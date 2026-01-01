@@ -1,0 +1,12 @@
+<form method="post" action="{% url 'accept_request' ride_id %}">
+  {% csrf_token %}
+  <div class="mb-3">
+    <label for="vehicle_type" class="form-label">Vehicle Type</label>
+    <input type="text" class="form-control" name="vehicle_type" required>
+  </div>
+  <div class="mb-3">
+    <label for="available_seats" class="form-label">Available Seats</label>
+    <input type="number" class="form-control" name="available_seats" min="1" required>
+  </div>
+  <button type="submit" class="btn-uber">Confirm</button>
+</form>

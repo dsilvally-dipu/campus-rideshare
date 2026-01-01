@@ -1,0 +1,229 @@
+{% comment %} <!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ride Details</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <style>
+    body { background-color: #f7f7f7; color: #111; font-family: 'Inter', sans-serif; }
+    .navbar { background-color: #000 !important; }
+    .navbar-brand { font-weight: bold; color: #00d084 !important; }
+    .btn-uber { background-color: #00d084; color: #fff; font-weight: 500; border-radius: 6px; border: none; transition: background-color 0.3s; }
+    .btn-uber:hover { background-color: #00b372; color: #fff; }
+    .card-uber { background-color: #fff; border: 1px solid #e5e5e5; border-radius: 10px; padding: 2rem; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+    .card-uber h2 { font-size: 1.5rem; font-weight: 600; margin-bottom: 1.5rem; color: #000; }
+    .details-list .list-group-item { background-color: transparent; border: none; padding: 0.5rem 0; display: flex; justify-content: space-between; align-items: center; font-size: 0.95rem; }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-dark">
+    <div class="container">
+      <a class="navbar-brand" href="{% url 'ride_list' %}">RideShare</a>
+      <a class="navbar-brand ms-auto" href="{% url 'logout' %}">LOGOUT</a>
+    </div>
+  </nav>
+
+  <div class="container mt-5">
+    <!-- Ride Details Card -->
+    <div class="card-uber">
+      <h2>Ride Details</h2>
+      <table class="table">
+        <tbody>
+          <tr><td class="text-secondary fw-medium">Date & Time</td><td class="text-end">{{ ride.DateTime|date:"F d, Y P" }}</td></tr>
+          <tr><td class="text-secondary fw-medium">Destination</td><td class="text-end">{{ ride.destination_name }}</td></tr>
+          <tr><td class="text-secondary fw-medium">Driver</td><td class="text-end">{{ ride.driver_name }}</td></tr>
+          <tr><td class="text-secondary fw-medium">Vehicle</td><td class="text-end">{{ ride.VehicleType }}</td></tr>
+          <tr><td class="text-secondary fw-medium">Available Seats</td><td class="text-end">{{ ride.AvailableSeats }}</td></tr>
+          <tr><td class="text-secondary fw-medium">Status</td><td class="text-end fw-bold text-success">{{ ride.Status }}</td></tr>
+        </tbody>
+      </table>
+
+      <!-- Action Buttons -->
+      <div class="mt-4 d-grid gap-3">
+        {% if not is_driver %}
+          <form method="post" action="{% url 'join_ride' ride.RideID %}">
+            {% csrf_token %}
+            {% if is_passenger %}
+              <button type="submit" class="btn btn-danger w-100 py-3 fw-bold">Leave Ride</button>
+            {% else %}
+              <button type="submit" class="btn btn-uber w-100 py-3 fw-bold">Join Ride</button>
+            {% endif %}
+          </form>
+
+          {% if is_passenger and ride.ChatRoomID %}
+            <a href="{% url 'ride_chat' ride.ChatRoomID %}" class="btn btn-outline-dark w-100 py-3 fw-bold">Chat with Driver</a>
+          {% endif %}
+
+          {% if ride.Status == "Completed" and is_passenger %}
+            {% if not is_rated %}
+              <a href="{% url 'rate_ride' ride.RideID %}" class="btn btn-outline-warning w-100 py-3 fw-bold">Rate Ride</a>
+            {% else %}
+              <button class="btn btn-secondary w-100 py-3 fw-bold" disabled>Ride Rated</button>
+            {% endif %}
+          {% endif %}
+        {% else %}
+          <p class="text-center text-muted fst-italic">You are the driver of this ride.</p>
+          {% if ride.Status != "Cancelled" %}
+            <form method="post" action="{% url 'cancel_ride' ride.RideID %}" class="mt-2">{% csrf_token %}
+              <button type="submit" class="btn btn-danger w-100 py-3 fw-bold">Cancel Ride</button>
+            </form>
+
+            {% if ride.ChatRoomID %}
+              <a href="{% url 'ride_chat' ride.ChatRoomID %}" class="btn btn-outline-dark w-100 py-3 fw-bold">View Chat</a>
+            {% endif %}
+
+            {% if ride.Status == "Ongoing" %}
+              <form method="post" action="{% url 'complete_ride' ride.RideID %}" class="mt-2">{% csrf_token %}
+                <button type="submit" class="btn btn-success w-100 py-3 fw-bold">Mark as Completed</button>
+              </form>
+            {% endif %}
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Passenger List Card -->
+    <div class="card-uber">
+      <h2>Passengers</h2>
+      {% if passengers %}
+        <ul class="list-group list-group-flush">
+          {% for p in passengers %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+              <span>{{ p.Name }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-muted text-center">No passengers yet.</p>
+      {% endif %}
+    </div>
+
+    <!-- Back Button -->
+    <div class="d-grid mt-4">
+      <a href="{% url 'ride_list' %}" class="btn btn-outline-secondary w-100 py-2">Back to Ride List</a>
+    </div>
+  </div>
+</body>
+</html> {% endcomment %}
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ride Details</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <style>
+    body { background-color: #f7f7f7; color: #111; font-family: 'Inter', sans-serif; }
+    .navbar { background-color: #000 !important; }
+    .navbar-brand { font-weight: bold; color: #00d084 !important; }
+    .btn-uber { background-color: #00d084; color: #fff; font-weight: 500; border-radius: 6px; border: none; transition: background-color 0.3s; }
+    .btn-uber:hover { background-color: #00b372; color: #fff; }
+    .card-uber { background-color: #fff; border: 1px solid #e5e5e5; border-radius: 10px; padding: 2rem; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+    .card-uber h2 { font-size: 1.5rem; font-weight: 600; margin-bottom: 1.5rem; color: #000; }
+    .details-list .list-group-item { background-color: transparent; border: none; padding: 0.5rem 0; display: flex; justify-content: space-between; align-items: center; font-size: 0.95rem; }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-dark">
+    <div class="container">
+      <a class="navbar-brand" href="{% url 'ride_list' %}">RideShare</a>
+      <a class="navbar-brand ms-auto" href="{% url 'logout' %}">LOGOUT</a>
+    </div>
+  </nav>
+
+  <div class="container mt-5">
+    <!-- Ride Details Card -->
+    <div class="card-uber">
+      <h2>Ride Details</h2>
+      <table class="table">
+        <tbody>
+          <tr><td class="text-secondary fw-medium">Date & Time</td><td class="text-end">{{ ride.DateTime|date:"F d, Y P" }}</td></tr>
+          <tr><td class="text-secondary fw-medium">Destination</td><td class="text-end">{{ ride.destination_name }}</td></tr>
+          <tr><td class="text-secondary fw-medium">Driver</td><td class="text-end">{{ ride.driver_name }}</td></tr>
+          <tr><td class="text-secondary fw-medium">Vehicle</td><td class="text-end">{{ ride.VehicleType }}</td></tr>
+          <tr><td class="text-secondary fw-medium">Available Seats</td><td class="text-end">{{ ride.AvailableSeats }}</td></tr>
+          <tr>
+            <td class="text-secondary fw-medium">Status</td>
+            <td class="text-end fw-bold {% if ride.Status == 'Completed' %}text-primary{% elif ride.Status == 'Ongoing' %}text-success{% else %}text-warning{% endif %}">{{ ride.Status }}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Action Buttons -->
+      <div class="mt-4 d-grid gap-3">
+        {% if ride.Status == "Completed" %}
+          <!-- Completed Ride: show rating options -->
+          {% if not is_rated %}
+            {% if is_driver %}
+              <!-- Driver rates passengers -->
+              {% for p in passengers %}
+                <a href="{% url 'rate_ride' ride.RideID %}?rate_user={{ p.Name }}" class="btn btn-outline-warning w-100 py-3 fw-bold">Rate Passenger: {{ p.Name }}</a>
+              {% endfor %}
+            {% elif is_passenger %}
+              <!-- Passenger rates driver -->
+              <a href="{% url 'rate_ride' ride.RideID %}?rate_user={{ ride.driver_id }}" class="btn btn-outline-warning w-100 py-3 fw-bold">Rate Driver: {{ ride.driver_name }}</a>
+            {% endif %}
+          {% else %}
+            <button class="btn btn-secondary w-100 py-3 fw-bold" disabled>Ride Already Rated</button>
+          {% endif %}
+        {% else %}
+          <!-- Ongoing / Scheduled Ride -->
+          {% if not is_driver %}
+            <form method="post" action="{% url 'join_ride' ride.RideID %}">
+              {% csrf_token %}
+              {% if is_passenger %}
+                <button type="submit" class="btn btn-danger w-100 py-3 fw-bold">Leave Ride</button>
+              {% else %}
+                <button type="submit" class="btn btn-uber w-100 py-3 fw-bold">Join Ride</button>
+              {% endif %}
+            </form>
+
+            {% if is_passenger and ride.ChatRoomID %}
+              <a href="{% url 'ride_chat' ride.ChatRoomID %}" class="btn btn-outline-dark w-100 py-3 fw-bold">Chat with Driver</a>
+            {% endif %}
+          {% else %}
+            <p class="text-center text-muted fst-italic">You are the driver of this ride.</p>
+            {% if ride.Status != "Cancelled" %}
+              <form method="post" action="{% url 'cancel_ride' ride.RideID %}" class="mt-2">{% csrf_token %}
+                <button type="submit" class="btn btn-danger w-100 py-3 fw-bold">Cancel Ride</button>
+              </form>
+              {% if ride.ChatRoomID %}
+                <a href="{% url 'ride_chat' ride.ChatRoomID %}" class="btn btn-outline-dark w-100 py-3 fw-bold">View Chat</a>
+              {% endif %}
+              {% if ride.Status == "Ongoing" %}
+                <form method="post" action="{% url 'complete_ride' ride.RideID %}" class="mt-2">{% csrf_token %}
+                  <button type="submit" class="btn btn-success w-100 py-3 fw-bold">Mark as Completed</button>
+                </form>
+              {% endif %}
+            {% endif %}
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Passenger List Card -->
+    <div class="card-uber">
+      <h2>Passengers</h2>
+      {% if passengers %}
+        <ul class="list-group list-group-flush">
+          {% for p in passengers %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+              <span>{{ p.Name }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-muted text-center">No passengers yet.</p>
+      {% endif %}
+    </div>
+
+    <!-- Back Button -->
+    <div class="d-grid mt-4">
+      <a href="{% url 'ride_list' %}" class="btn btn-outline-secondary w-100 py-2">Back to Ride List</a>
+    </div>
+  </div>
+</body>
+</html>

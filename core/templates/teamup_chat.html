@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Teamup Chat</title>
+    <style>
+        #chatbox {
+            border: 1px solid #ccc;
+            padding: 10px;
+            height: 400px;
+            overflow-y: scroll;
+            background-color: #f9f9f9;
+        }
+        .message {
+            margin-bottom: 10px;
+        }
+        .message strong {
+            color: #333;
+        }
+        .timestamp {
+            font-size: 0.8em;
+            color: gray;
+        }
+    </style>
+</head>
+<body>
+    <h2>Teamup Chat Room</h2>
+
+    <div id="chatbox">
+        {% for chat in messages %}
+            <div class="message">
+                <strong>{{ chat.2 }}</strong>: {{ chat.3 }}
+                <span class="timestamp">[{{ chat.4 }}]</span>
+            </div>
+        {% empty %}
+            <p>No messages yet. Start the conversation!</p>
+        {% endfor %}
+    </div>
+
+    <form method="post" style="margin-top: 10px;">
+        {% csrf_token %}
+        <input type="text" name="message" placeholder="Type your message" required style="width: 80%;">
+        <button type="submit">Send</button>
+    </form>
+
+    <p><a href="/teamup/">← Back to Teamups</a></p>
+</body>
+</html>

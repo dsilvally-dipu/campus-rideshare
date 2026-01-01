@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Create Team-up</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        body {
+            background-color: #f8f9fa;
+            color: #212529;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* Navbar */
+        .navbar-brand {
+            font-weight: bold;
+            color: #00d084 !important;
+        }
+        .btn-uber {
+            background-color: #00d084;
+            color: white;
+            font-weight: 500;
+            border-radius: 8px;
+        }
+        .btn-uber:hover {
+            background-color: #00b372;
+            color: white;
+        }
+
+        /* Form Card */
+        .card-uber {
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            padding: 30px;
+        }
+
+        .form-control:focus {
+            border-color: #00d084;
+            box-shadow: 0 0 0 0.2rem rgba(0, 208, 132, 0.25);
+        }
+
+        /* Suggestion Box */
+        #start-suggestions, #destination-suggestions {
+            position: absolute;
+            z-index: 1000;
+            width: 100%;
+            max-height: 200px;
+            overflow-y: auto;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        #start-suggestions li, #destination-suggestions li {
+            cursor: pointer;
+        }
+
+        #start-suggestions li:hover, #destination-suggestions li:hover {
+            background-color: #00d084;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+  <div class="container">
+    <a class="navbar-brand" href="{%url 'teamup' %}">RideApp</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" 
+      aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav ms-auto">
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<div class="container mt-5">
+    <div class="card card-uber mx-auto" style="max-width: 600px;">
+        <h4 class="mb-4">Create Team-up</h4>
+        <form method="POST">
+            {% csrf_token %}
+            <div class="mb-3 position-relative">
+                <label class="form-label">Starting Location</label>
+                <input type="text" id="startlocation" name="startlocation" class="form-control" autocomplete="off" required>
+                <ul id="start-suggestions" class="list-group position-absolute"></ul>
+            </div>
+
+            <div class="mb-3 position-relative">
+                <label class="form-label">Destination</label>
+                <input type="text" id="destination" name="SharedDestination" class="form-control" autocomplete="off" required>
+                <ul id="destination-suggestions" class="list-group position-absolute"></ul>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Timing</label>
+                <input type="datetime-local" name="SharedTiming" class="form-control" required>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Vehicle Type</label>
+                <input type="text" name="VehicleType" class="form-control" placeholder="e.g., Bike, CNG, Cab" required>
+            </div>
+            
+            <div class="mb-3">
+                <label class="form-label">Teammates Needed</label>
+                <input type="number" name="TeammatesNeeded" class="form-control" value="1" min="1" required>
+            </div>
+
+            {% if user_sex == 'F' %}
+            <div class="form-check mb-3">
+                <input type="checkbox" name="FemaleOnly" class="form-check-input" id="femaleOnly">
+                <label class="form-check-label" for="femaleOnly">Female Only</label>
+            </div>
+            {% endif %}
+            <div class="d-flex justify-content-between">
+                <button type="submit" class="btn btn-uber">Create</button>
+                <a href="{% url 'teamup' %}" class="btn btn-outline-secondary">Back</a>
+            </div>
+            
+        </form>
+    </div>
+</div>
+
+<script>
+$(document).ready(function(){
+    function setupSuggestions(inputId, suggestionId, url){
+        $(`#${inputId}`).keyup(function(){
+            let query = $(this).val();
+            if(query.length > 0){
+                $.ajax({
+                    url: url,
+                    data: { 'q': query },
+                    success: function(data){
+                        let suggestions = $(`#${suggestionId}`);
+                        suggestions.empty();
+                        if(data.length > 0){
+                            data.forEach(function(item){
+                                suggestions.append(`<li class="list-group-item">${item}</li>`);
+                            });
+                        }
+                    }
+                });
+            } else {
+                $(`#${suggestionId}`).empty();
+            }
+        });
+
+        $(document).on("click", `#${suggestionId} li`, function(){
+            $(`#${inputId}`).val($(this).text());
+            $(`#${suggestionId}`).empty();
+        });
+    }
+
+    setupSuggestions('startlocation','start-suggestions', "{% url 'search_location' %}");
+    setupSuggestions('destination','destination-suggestions', "{% url 'search_location' %}");
+});
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

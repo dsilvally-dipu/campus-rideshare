@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <style>
+    body { background-color: #f8f9fa; }
+    .profile-card { max-width: 600px; margin: 50px auto; padding: 2rem; background: #fff;
+                    border-radius: 15px; box-shadow: 0 6px 20px rgba(0,0,0,0.1); }
+    .profile-card h2 { font-weight: 700; margin-bottom: 1rem; }
+    .profile-item { margin-bottom: 1rem; }
+    .rating-stars { color: #ffc107; }
+    .comments { margin-top: 2rem; }
+    .comment-box { padding: 1rem; border-bottom: 1px solid #eee; }
+    .comment-box:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+  <div class="profile-card">
+    <h2>My Profile</h2>
+    <div class="profile-item"><strong>Name:</strong> {{ name }}</div>
+    <div class="profile-item"><strong>Email:</strong> {{ email }}</div>
+    <div class="profile-item"><strong>Phone:</strong> {{ phone }}</div>
+
+    {% if is_driver %}
+      <div class="profile-item">
+        <strong>Average Rating:</strong>
+        {% for i in "12345" %}
+          {% if forloop.counter <= avg_rating|floatformat:0 %}
+            <i class="fas fa-star rating-stars"></i>
+          {% else %}
+            <i class="far fa-star rating-stars"></i>
+          {% endif %}
+        {% endfor %}
+        ({{ avg_rating }} / 5 from {{ total_ratings }} ratings)
+      </div>
+
+      <div class="comments">
+        <h5>Recent Feedback</h5>
+        {% if comments %}
+          {% for score, comment, rater in comments %}
+            <div class="comment-box">
+              <strong>{{ rater }}</strong> - Rated {{ score }}/5 <br>
+              <small>{{ comment|default:"No comment left." }}</small>
+            </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted">No feedback yet.</p>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <a href="{% url 'ride_list' %}" class="btn btn-outline-primary w-100 mt-3">Back to Rides</a>
+  </div>
+</body>
+</html>

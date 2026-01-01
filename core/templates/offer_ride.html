@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Offer a Ride</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <style>
+      body {
+        background-color: #f5f5f5;
+        color: #111;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      }
+
+      /* Navbar */
+      .navbar {
+        background-color: #000 !important;
+      }
+      .navbar-brand {
+        font-weight: bold;
+        color: #00d084 !important;
+      }
+      .nav-link,
+      .navbar-dark .navbar-nav .nav-link {
+        color: #fff !important;
+      }
+
+      /* Uber-style button */
+      .btn-uber {
+        background-color: #00d084;
+        color: #fff;
+        font-weight: 500;
+        border-radius: 6px;
+        border: none;
+      }
+      .btn-uber:hover {
+        background-color: #00b372;
+        color: #fff;
+      }
+
+      /* Card style */
+      .form-card, .requests-card {
+        background: #fff;
+        border-radius: 12px;
+        padding: 25px;
+        border: 1px solid #e5e5e5;
+        box-shadow: 0px 2px 6px rgba(0,0,0,0.08);
+        margin-bottom: 30px;
+      }
+
+      .form-card h4, .requests-card h4 {
+        font-weight: 600;
+        margin-bottom: 20px;
+        color: #333;
+      }
+
+      /* Requests list */
+      .list-group-item {
+        border-radius: 8px;
+        margin-bottom: 8px;
+        border: 1px solid #ddd;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark shadow-sm">
+      <div class="container">
+        <a class="navbar-brand" href="{% url 'core' %}">RideApp</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+          <ul class="navbar-nav ms-auto">
+            <li class="nav-item me-2">
+              <a class="btn btn-outline-light btn-sm" href="{% url 'teamup' %}">Or Teamup</a>
+            </li>
+            <li class="nav-item">
+              <a class="btn btn-danger btn-sm" href="{% url 'logout' %}">Logout</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container my-4">
+      <!-- Offer Ride Form -->
+      <div class="form-card">
+        <h4>🚘 Offer a Ride</h4>
+
+        {% comment %} {% if messages %}
+          {% for message in messages %}
+            <div class="alert alert-danger">{{ message }}</div>
+          {% endfor %}
+        {% endif %} {% endcomment %}
+
+        <form method="POST" action="{% url 'offer_ride' %}">
+          {% csrf_token %}
+
+          <!-- Destination -->
+          <div class="mb-3">
+            <label for="destination" class="form-label">Destination</label>
+            <select name="destination" id="destination" class="form-select" required>
+              <option value="">-- Select Destination --</option>
+              {% for loc in locations %}
+                <option value="{{ loc.0 }}">{{ loc.1 }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Date & Time -->
+          <div class="mb-3">
+            <label for="date_time" class="form-label">Date & Time</label>
+            <input type="datetime-local" name="date_time" id="date_time" class="form-control" required />
+          </div>
+
+          <!-- Vehicle Type -->
+          <div class="mb-3">
+            <label for="vehicle_type" class="form-label">Vehicle Type</label>
+            <input type="text" name="vehicle_type" id="vehicle_type" class="form-control" placeholder="e.g. Car, Bike, Van" required />
+          </div>
+
+          <!-- Available Seats -->
+          <div class="mb-3">
+            <label for="available_seats" class="form-label">Available Seats</label>
+            <input type="number" name="available_seats" id="available_seats" class="form-control" min="1" required />
+          </div>
+
+          <!-- Submit -->
+          <div class="d-grid">
+            <button type="submit" class="btn btn-uber">Offer Ride</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Pending Requests -->
+      <div class="requests-card">
+        <h4>📌 Pending Ride Requests</h4>
+        {% if requested_rides %}
+          <ul class="list-group">
+            {% for req in requested_rides %}
+              <li class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Destination:</strong> {{ req.destination }}<br>
+                  <strong>Date:</strong> {{ req.date_time }}<br>
+                  <strong>Passenger:</strong> {{ req.passenger_name }}
+                </div>
+                <a href="{% url 'accept_request' req.ride_id %}" class="btn btn-sm btn-success">Accept</a>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-muted">No ride requests available.</p>
+        {% endif %}
+      </div>
+    </div>
+    <!-- Your Offered Rides -->
+<div class="offered-rides-card">
+    <h4><span style="font-size: 1.2em;">🚗</span> Your Offered Rides</h4>
+    {% if offered_rides %}
+        <ul class="list-group">
+            {% for ride in offered_rides %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                    <strong>Destination:</strong> {{ ride.destination }}<br>
+                    <strong>Date:</strong> {{ ride.date_time|date:"F d, Y P" }}<br>
+                    <strong>Status:</strong> {{ ride.status }}<br>
+                    <strong>Vehicle Type:</strong> {{ ride.vehicle_type }}<br>
+                    <strong>Available Seats:</strong> {{ ride.available_seats }}
+                </div>
+                <div>
+                    <form method="post" action="{% url 'cancel_offered_ride' ride.ride_id %}" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-danger">Cancel</button>
+                    </form>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="text-muted">You have not offered any rides yet.</p>
+    {% endif %}
+</div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+</html>

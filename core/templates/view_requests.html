@@ -1,0 +1,19 @@
+<div class="container mt-4">
+  <h3>📌 Ride Requests</h3>
+  {% if requests %}
+    <ul class="list-group">
+      {% for req in requests %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <div>
+            <strong>Destination:</strong> {{ req.Destination }} |
+            <strong>Date:</strong> {{ req.DateTime }} |
+            <strong>Passenger:</strong> {{ req.PassengerName }}
+          </div>
+          <a href="{% url 'accept_request' req.RideID %}" class="btn btn-success btn-sm">Accept</a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="text-muted">No ride requests available.</p>
+  {% endif %}
+</div>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Ride Chat</title>
+    <style>
+        body { font-family: Arial, sans-serif; }
+        .chat-box {
+            border: 1px solid #ccc;
+            height: 400px;
+            padding: 10px;
+            overflow-y: scroll;
+            background: #f9f9f9;
+        }
+        .message { margin: 5px 0; }
+        .own { text-align: right; color: blue; }
+        .other { text-align: left; color: green; }
+    </style>
+</head>
+<body>
+    <h2>Ride Chatroom {{ chatroom_id }}</h2>
+
+    <div class="chat-box">
+        {% for chat in messages %}
+            <p class="message {% if chat.1 == user_id %}own{% else %}other{% endif %}">
+                <b>{{ chat.2 }}</b>: {{ chat.3 }}
+                <small>({{ chat.4 }})</small>
+            </p>
+        {% empty %}
+            <p>No messages yet.</p>
+        {% endfor %}
+    </div>
+
+    <form method="post" action="{% url 'ride_chat' chatroom_id %}">
+        {% csrf_token %}
+        <input type="text" name="message" placeholder="Type your message..." required style="width:80%;">
+        <button type="submit">Send</button>
+    </form>
+</body>
+</html>

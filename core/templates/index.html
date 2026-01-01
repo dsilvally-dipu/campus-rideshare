@@ -1,0 +1,150 @@
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RideApp</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #f8f9fa;
+        }
+        .hero {
+            background: url('https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1600&q=80') no-repeat center center;
+            background-size: cover;
+            color: white;
+            height: 80vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        .hero h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+        .hero p {
+            font-size: 1.25rem;
+            margin-bottom: 30px;
+        }
+        .btn-custom {
+            border-radius: 50px;
+            padding: 10px 40px;
+            font-size: 1.1rem;
+        }
+
+        /* Blog Section */
+        .blog-card {
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            background-color: white;
+            padding: 20px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .blog-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+        .blog-title {
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        .blog-text {
+            color: #555;
+        }
+
+        section.blogs {
+            padding: 60px 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+      <div class="container">
+        <a class="navbar-brand" href="#">RideApp</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" 
+          aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+          <ul class="navbar-nav ms-auto">
+            <li class="nav-item me-2">
+              <a class="btn btn-outline-warning btn-sm" href="{% url 'profile' %}">Profile</a>
+            </li>
+            <li class="nav-item">
+              <a class="btn btn-success btn-sm" href="{% url 'logout' %}">logout</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div>
+            <h1>Campus Ride</h1>
+            <p>Share rides or team up with fellow students effortlessly!</p>
+            <a href="{% url 'set_role' %}" class="btn btn-primary btn-custom me-3">Rideshare</a>
+            <a href="{% url 'teamup' %}" class="btn btn-outline-light btn-custom">TeamUp</a>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="py-5 text-center">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6 mb-4">
+                    <h3>Rideshare</h3>
+                    <p>Find rides or offer rides on campus safely and conveniently.</p>
+                </div>
+                <div class="col-md-6 mb-4">
+                    <h3>TeamUp</h3>
+                    <p>Connect with peers for projects, carpooling, and activities.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Blog Section -->
+    <section class="blogs bg-light">
+        <div class="container">
+            <h2 class="text-center mb-5">Latest Updates & Tips</h2>
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="blog-card">
+                        <h5 class="blog-title">Top 5 Tips for Safe Campus Rides</h5>
+                        <p class="blog-text">Learn how to share rides safely with fellow students using our platform.</p>
+                        <a href="#" class="text-decoration-none">Read More →</a>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="blog-card">
+                        <h5 class="blog-title">Maximizing Your TeamUp Experience</h5>
+                        <p class="blog-text">Discover how to efficiently join or create team-ups for your campus activities.</p>
+                        <a href="#" class="text-decoration-none">Read More →</a>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="blog-card">
+                        <h5 class="blog-title">Campus Rideshare Etiquette</h5>
+                        <p class="blog-text">Follow these guidelines to make your rideshare experience enjoyable for everyone.</p>
+                        <a href="#" class="text-decoration-none">Read More →</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
