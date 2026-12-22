@@ -184,9 +184,9 @@ def search_rides(request):
                 FROM 
                     ride AS r
                 JOIN 
-                    user AS u ON r.DriverID_id = u.UserID
+                    user AS u ON r.DriverID = u.UserID
                 JOIN 
-                    location AS l ON r.Destination_id = l.LocationID
+                    location AS l ON r.Destination = l.LocationID
                 WHERE 
                     r.Status = 'Scheduled' AND l.Destination LIKE %s;
             """, [f'%{query}%'])
@@ -617,6 +617,9 @@ def cancel_request(request, ride_id):
                 DELETE FROM passenger_ride
                 WHERE RideID = %s AND UserID = %s
             """, [ride_id, passenger_id])
+            if cursor.rowcount == 0:
+                # Not this user's request, so leave the ride alone
+                return redirect("ride_list")
 
             # Then, update the ride's status to 'Cancelled'
             # This is a better approach than deleting the ride record
@@ -694,8 +697,21 @@ def accept_request(request, ride_id):
 
 def ride_chat(request, chatroom_id):
     user_id = request.session.get('user_id')
+    if not user_id:
+        return redirect('login')
 
     with connection.cursor() as cursor:
+        # Only the driver and passengers can read or post in a ride's chat
+        cursor.execute("""
+            SELECT 1
+            FROM chatroom cr
+            JOIN ride r ON r.RideID = cr.RideID
+            LEFT JOIN passenger_ride pr ON pr.RideID = r.RideID AND pr.UserID = %s
+            WHERE cr.ChatRoomID = %s AND (r.DriverID = %s OR pr.UserID IS NOT NULL)
+        """, [user_id, chatroom_id, user_id])
+        if not cursor.fetchone():
+            return redirect('ride_list')
+
         # Fetch messages
         cursor.execute("""
             SELECT c.ChatID, c.SenderID, u.Name, c.Message, c.Timestamp
@@ -799,7 +815,7 @@ def complete_ride(request, ride_id):
     if request.method == "POST":
         with connection.cursor() as cursor:
             # Update the ride status to Completed
-            cursor.execute("UPDATE Ride SET Status=%s WHERE RideID=%s", ["Completed", ride_id])
+            cursor.execute("UPDATE ride SET Status=%s WHERE RideID=%s", ["Completed", ride_id])
         # Redirect back to ride details
         return redirect("ride_details", ride_id=ride_id)
     # If GET request, just redirect
