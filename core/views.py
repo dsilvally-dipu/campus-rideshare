@@ -1,11 +1,8 @@
 from django.shortcuts import render, redirect
-from django.db import connection
+from django.db import IntegrityError, connection
 from datetime import datetime
-from django.db import connection, transaction
 from django.contrib import messages
-from django.shortcuts import render, redirect
-from django.db import connection
-from datetime import datetime
+from django.contrib.auth.hashers import check_password, make_password
 from django.http import JsonResponse
 def index(request):
     return render(request, 'index.html')
@@ -22,14 +19,14 @@ def teamup_join(request):
         with connection.cursor() as cursor:
             cursor.execute("""
                 SELECT COUNT(*) 
-                FROM Passenger_Teamup 
+                FROM passenger_teamup 
                 WHERE TeamupID = %s AND UserID = %s
             """, [teamup_id, user_id])
             already_joined = cursor.fetchone()[0]
 
             if already_joined == 0:
                 cursor.execute("""
-                    INSERT INTO Passenger_Teamup (TeamupID, UserID)
+                    INSERT INTO passenger_teamup (TeamupID, UserID)
                     VALUES (%s, %s)
                 """, [teamup_id, user_id])
 
@@ -41,7 +38,7 @@ def search_location(request):
 
     if query:
         with connection.cursor() as cursor:
-            cursor.execute("SELECT Destination FROM Location WHERE Destination LIKE %s LIMIT 10", [f"%{query}%"])
+            cursor.execute("SELECT Destination FROM location WHERE Destination LIKE %s LIMIT 10", [f"%{query}%"])
             rows = cursor.fetchall()
             results = [row[0] for row in rows]
 
@@ -54,7 +51,7 @@ def teamup_leave(request):
         teamup_id = request.POST.get('teamup_id')
         with connection.cursor() as cursor:
             cursor.execute(
-                "DELETE FROM Passenger_Teamup WHERE TeamupID=%s AND UserID=%s",
+                "DELETE FROM passenger_teamup WHERE TeamupID=%s AND UserID=%s",
                 [teamup_id, user_id]
             )
     return redirect('teamup')
@@ -66,7 +63,7 @@ def teamup_create(request):
     user_sex = None
     
     with connection.cursor() as cursor:
-        cursor.execute("SELECT Sex FROM User WHERE UserID = %s", [user_id])
+        cursor.execute("SELECT Sex FROM user WHERE UserID = %s", [user_id])
         row = cursor.fetchone()
         
         user_sex = row[0]
@@ -102,18 +99,18 @@ def register(request):
         phone = request.POST.get('phone')
         sex = request.POST.get('sex')
         dept = request.POST.get('department')
-        print(userid, name, email, password, phone, sex, dept)
-        
-        with connection.cursor() as cursor:
+
+        try:
+            with connection.cursor() as cursor:
                 cursor.execute("""
-                    INSERT INTO User (UserID, Name, Email, Password, Phone, Sex, Department,is_driver,is_passenger)
+                    INSERT INTO user (UserID, Name, Email, Password, Phone, Sex, Department,is_driver,is_passenger)
                     VALUES (%s, %s, %s, %s, %s, %s, %s,%s,%s)
-                """, [userid, name, email, password, phone, sex, dept,0,0])
-                
-                messages.success(request, "Registration successful! Please log in.")
-                return redirect('/login/')
-                
-        messages.error(request, f"Error: {e}")
+                """, [userid, name, email, make_password(password), phone, sex, dept,0,0])
+        except IntegrityError:
+            messages.error(request, "That user ID, email or phone number is already registered.")
+        else:
+            messages.success(request, "Registration successful! Please log in.")
+            return redirect('/login/')
 
     return render(request, 'register.html')
 
@@ -134,12 +131,12 @@ def login(request):
 
         with connection.cursor() as cursor:
             cursor.execute("""
-                SELECT UserID, Name FROM User 
-                WHERE UserID=%s AND Password=%s
-            """, [userid, password])
+                SELECT UserID, Name, Password FROM user
+                WHERE UserID=%s
+            """, [userid])
             user = cursor.fetchone()
 
-        if user:
+        if user and check_password(password, user[2]):
             request.session['user_id'] = user[0] 
             request.session['name'] = user[1]
             messages.success(request, "Login successful!")
@@ -184,10 +181,23 @@ def role_selection(request):
 
 def details(request):
     return 
+
 def teamup_chat(request, chatroom_id):
     user_id = request.session.get('user_id')
-    
+    if not user_id:
+        return redirect('login')
+
     with connection.cursor() as cursor:
+        # Only people in the team-up can read or post in its chat
+        cursor.execute("""
+            SELECT 1
+            FROM chatroom cr
+            JOIN passenger_teamup p ON p.TeamupID = cr.TeamupID
+            WHERE cr.ChatRoomID = %s AND p.UserID = %s
+        """, [chatroom_id, user_id])
+        if not cursor.fetchone():
+            return redirect('teamup')
+
         cursor.execute("""
             SELECT c.ChatID, c.SenderID, u.Name, c.Message, c.Timestamp
             FROM chats c
@@ -211,10 +221,20 @@ def teamup_chat(request, chatroom_id):
         'messages': messages,
         'user_id': user_id
     })
+
 def delete_teamup(request):
     if request.method == "POST":
+        user_id = request.session.get("user_id")
         teamup_id = request.POST.get("teamup_id")
         with connection.cursor() as cursor:
+            # Only the person who created a team-up can delete it
+            cursor.execute(
+                "SELECT 1 FROM teamup WHERE TeamupID = %s AND UserID = %s",
+                [teamup_id, user_id]
+            )
+            if not cursor.fetchone():
+                return redirect('teamup')
+
             cursor.execute("""
                 DELETE c FROM chats c
                 JOIN chatroom cr ON c.ChatRoomID = cr.ChatRoomID
@@ -247,10 +267,10 @@ def teamup_list(request):
     time = request.GET.get("Timing")
 
     with connection.cursor() as cursor:
-        cursor.execute("SELECT Sex FROM User WHERE UserID = %s", [user_id])
+        cursor.execute("SELECT Sex FROM user WHERE UserID = %s", [user_id])
         user_sex = cursor.fetchone()[0]
     with connection.cursor() as cursor:
-        cursor.execute("SELECT TeamupID FROM Passenger_Teamup WHERE UserID = %s", [user_id])
+        cursor.execute("SELECT TeamupID FROM passenger_teamup WHERE UserID = %s", [user_id])
         joined_teamups = [row[0] for row in cursor.fetchall()]
 
     with connection.cursor() as cursor:
@@ -258,9 +278,9 @@ def teamup_list(request):
             cursor.execute("""
                 SELECT t.TeamupID, t.UserID, t.StartLocation, t.SharedDestination, t.SharedTiming, 
                        t.FemaleOnly, t.VehicleType,t.TeammatesNeeded,
-                       (SELECT COUNT(*) FROM Passenger_Teamup p WHERE p.TeamupID = t.TeamupID) AS passenger_count,
-                       (SELECT COUNT(*) FROM Passenger_Teamup p WHERE p.TeamupID = t.TeamupID AND p.UserID=%s) AS is_joined
-                FROM Teamup t
+                       (SELECT COUNT(*) FROM passenger_teamup p WHERE p.TeamupID = t.TeamupID) AS passenger_count,
+                       (SELECT COUNT(*) FROM passenger_teamup p WHERE p.TeamupID = t.TeamupID AND p.UserID=%s) AS is_joined
+                FROM teamup t
                 WHERE t.FemaleOnly = 1
                 ORDER BY t.SharedTiming ASC
             """, [user_id])
@@ -268,9 +288,9 @@ def teamup_list(request):
             cursor.execute("""
                 SELECT t.TeamupID, t.UserID, t.StartLocation, t.SharedDestination, t.SharedTiming, 
                        t.FemaleOnly, t.VehicleType,t.TeammatesNeeded,
-                       (SELECT COUNT(*) FROM Passenger_Teamup p WHERE p.TeamupID = t.TeamupID) AS passenger_count,
-                       (SELECT COUNT(*) FROM Passenger_Teamup p WHERE p.TeamupID = t.TeamupID AND p.UserID=%s) AS is_joined
-                FROM Teamup t
+                       (SELECT COUNT(*) FROM passenger_teamup p WHERE p.TeamupID = t.TeamupID) AS passenger_count,
+                       (SELECT COUNT(*) FROM passenger_teamup p WHERE p.TeamupID = t.TeamupID AND p.UserID=%s) AS is_joined
+                FROM teamup t
                 ORDER BY t.SharedTiming ASC
             """, [user_id])
 
